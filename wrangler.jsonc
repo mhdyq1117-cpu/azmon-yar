@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "azmon-yar",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "azmon-yar",
+      "database_id": "54e0d014-e55f-4dc8-9351-9c1bcf71032b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://anpsbkvmtjanpnfdiijq.supabase.co"
+    // NEXT_PUBLIC_SUPABASE_ANON_KEY must be set in Cloudflare (publishable key).
+    // It is also inlined at build time for the browser bundle, so set it as a
+    // build variable in Workers Builds as well.
+  },
+  "observability": { "enabled": true }
+}

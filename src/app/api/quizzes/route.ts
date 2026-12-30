@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { createQuizWithQuestions, listQuizzesWithCounts } from "@/lib/db";
 import { requireTeacher, UNAUTHORIZED_MESSAGE } from "@/lib/teacher";
 import { MAX_OPTIONS, MIN_OPTIONS } from "@/lib/types";
 
@@ -15,24 +15,20 @@ export async function GET() {
     return NextResponse.json({ error: UNAUTHORIZED_MESSAGE }, { status: 401 });
   }
 
-  const quizzes = await db.quiz.findMany({
-    where: { teacherId: teacher.id },
-    orderBy: { createdAt: "desc" },
-    include: { _count: { select: { submissions: true } } },
-  });
+  const quizzes = await listQuizzesWithCounts(teacher.id);
 
   // شکل خروجی دقیقاً مطابق تایپ QuizWithCount سمت کلاینت
   const data = quizzes.map((q) => ({
     id: q.id,
-    teacher_id: q.teacherId,
+    teacher_id: q.teacher_id,
     title: q.title,
     description: q.description,
-    is_timed: q.isTimed,
-    duration_minutes: q.durationMinutes,
-    start_at: q.startAt ? q.startAt.toISOString() : null,
-    end_at: q.endAt ? q.endAt.toISOString() : null,
-    created_at: q.createdAt.toISOString(),
-    submissions: [{ count: q._count.submissions }],
+    is_timed: q.is_timed === 1,
+    duration_minutes: q.duration_minutes,
+    start_at: q.start_at,
+    end_at: q.end_at,
+    created_at: q.created_at,
+    submissions: [{ count: q.submissions_count }],
   }));
 
   return NextResponse.json(data);
@@ -207,19 +203,16 @@ export async function POST(request: Request) {
     }
   }
 
-  const quiz = await db.quiz.create({
-    data: {
-      teacherId: teacher.id,
-      title,
-      description,
-      isTimed,
-      durationMinutes,
-      startAt,
-      endAt,
-      questions: { create: rows },
-    },
-    select: { id: true },
+  const quizId = await createQuizWithQuestions({
+    teacherId: teacher.id,
+    title,
+    description,
+    isTimed,
+    durationMinutes,
+    startAt,
+    endAt,
+    questions: rows,
   });
 
-  return NextResponse.json({ id: quiz.id }, { status: 201 });
+  return NextResponse.json({ id: quizId }, { status: 201 });
 }

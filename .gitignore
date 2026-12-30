@@ -53,3 +53,7 @@ prompt
 server.log
 # Skills directory
 /skills/
+.open-next
+.wrangler
+.dev.vars*
+!.dev.vars.example

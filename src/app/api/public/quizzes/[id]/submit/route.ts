@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { createSubmission, getQuestions, getQuizById } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -49,10 +49,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const rawAnswers = Array.isArray(body.answers_data) ? (body.answers_data as IncomingAnswer[]) : [];
 
-  const quiz = await db.quiz.findUnique({
-    where: { id: quizId },
-    include: { questions: { orderBy: { orderIndex: "asc" } } },
-  });
+  const quizRow = await getQuizById(quizId);
+  const quiz = quizRow
+    ? {
+        ...quizRow,
+        startAt: quizRow.start_at ? new Date(quizRow.start_at) : null,
+        endAt: quizRow.end_at ? new Date(quizRow.end_at) : null,
+        questions: (await getQuestions(quizId)).map((q) => ({
+          id: q.id,
+          questionType: q.question_type,
+          options: q.options ? (JSON.parse(q.options) as unknown) : null,
+          correctOption: q.correct_option,
+        })),
+      }
+    : null;
   if (!quiz) {
     return NextResponse.json({ error: "آزمونی با این لینک پیدا نشد." }, { status: 404 });
   }
@@ -131,17 +141,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }, 0);
   }
 
-  const submission = await db.submission.create({
-    data: {
-      quizId,
-      studentName,
-      answersData: cleanAnswers,
-      autoScore,
-      status: "pending",
-      startedAt,
-    },
-    select: { id: true },
+  const submissionId = await createSubmission({
+    quizId,
+    studentName,
+    answersData: cleanAnswers,
+    autoScore,
+    startedAt,
   });
 
-  return NextResponse.json({ ok: true, submission_id: submission.id }, { status: 201 });
+  return NextResponse.json({ ok: true, submission_id: submissionId }, { status: 201 });
 }

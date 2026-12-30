@@ -1,108 +1,68 @@
-import type { Prisma } from "@prisma/client";
+import type { QuestionRow, QuizRow, SubmissionRow } from "@/lib/db";
 
-/**
- * تبدیل رکورد پاسخ دانش‌آموز به شکل snake_case مورد استفاده سمت کلاینت
- * (قابل استفاده در چند مسیر API)
- */
-export function serializeSubmission(s: {
-  id: number;
-  quizId: number;
-  studentName: string;
-  answersData: Prisma.JsonValue;
-  autoScore: number | null;
-  teacherScore: number | null;
-  gradesData: Prisma.JsonValue;
-  status: string;
-  startedAt: Date | null;
-  submittedAt: Date;
-}) {
+function parseJson(value: string | null): unknown {
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export function serializeSubmission(s: SubmissionRow) {
   return {
     id: s.id,
-    quiz_id: s.quizId,
-    student_name: s.studentName,
-    answers_data: s.answersData,
-    auto_score: s.autoScore,
-    teacher_score: s.teacherScore,
-    grades_data: s.gradesData,
+    quiz_id: s.quiz_id,
+    student_name: s.student_name,
+    answers_data: parseJson(s.answers_data) ?? [],
+    auto_score: s.auto_score,
+    teacher_score: s.teacher_score,
+    grades_data: parseJson(s.grades_data),
     status: s.status,
-    started_at: s.startedAt ? s.startedAt.toISOString() : null,
-    submitted_at: s.submittedAt.toISOString(),
+    started_at: s.started_at,
+    submitted_at: s.submitted_at,
   };
 }
 
-/** تبدیل سوال به شکل کامل (فقط برای معلم — شامل گزینه صحیح) */
-export function serializeFullQuestion(q: {
-  id: number;
-  quizId: number;
-  questionType: string;
-  questionText: string;
-  options: Prisma.JsonValue;
-  correctOption: number | null;
-  hasCanvas: boolean;
-  imageData: string | null;
-  allowAnnotation: boolean;
-  orderIndex: number;
-}) {
+export function serializeFullQuestion(q: QuestionRow) {
   return {
     id: q.id,
-    quiz_id: q.quizId,
-    question_type: q.questionType,
-    question_text: q.questionText,
-    options: q.options,
-    correct_option: q.correctOption,
-    has_canvas: q.hasCanvas,
-    image_data: q.imageData,
-    allow_annotation: q.allowAnnotation,
-    order_index: q.orderIndex,
+    quiz_id: q.quiz_id,
+    question_type: q.question_type,
+    question_text: q.question_text,
+    options: parseJson(q.options),
+    correct_option: q.correct_option,
+    has_canvas: q.has_canvas === 1,
+    image_data: q.image_data,
+    allow_annotation: q.allow_annotation === 1,
+    order_index: q.order_index,
   };
 }
 
-/** تبدیل سوال به شکل عمومی (بدون گزینه صحیح — برای دانش‌آموز) */
-export function serializePublicQuestion(q: {
-  id: number;
-  quizId: number;
-  questionType: string;
-  questionText: string;
-  options: Prisma.JsonValue;
-  hasCanvas: boolean;
-  imageData: string | null;
-  allowAnnotation: boolean;
-  orderIndex: number;
-}) {
+export function serializePublicQuestion(q: QuestionRow) {
   return {
     id: q.id,
-    quiz_id: q.quizId,
-    question_type: q.questionType,
-    question_text: q.questionText,
-    options: q.options,
-    has_canvas: q.hasCanvas,
-    image_data: q.imageData,
-    allow_annotation: q.allowAnnotation,
-    order_index: q.orderIndex,
+    quiz_id: q.quiz_id,
+    question_type: q.question_type,
+    question_text: q.question_text,
+    options: parseJson(q.options),
+    has_canvas: q.has_canvas === 1,
+    image_data: q.image_data,
+    allow_annotation: q.allow_annotation === 1,
+    order_index: q.order_index,
   };
 }
 
-/** سریال‌سازی آزمون برای معلم */
-export function serializeTeacherQuiz(q: {
-  id: number;
-  teacherId: string;
-  title: string;
-  description: string | null;
-  isTimed: boolean;
-  durationMinutes: number | null;
-  startAt: Date | null;
-  endAt: Date | null;
-  createdAt: Date;
-}) {
+export function serializeTeacherQuiz(q: QuizRow) {
   return {
     id: q.id,
-    teacher_id: q.teacherId,
+    teacher_id: q.teacher_id,
     title: q.title,
     description: q.description,
-    is_timed: q.isTimed,
-    duration_minutes: q.durationMinutes,
-    start_at: q.startAt ? q.startAt.toISOString() : null,
-    end_at: q.endAt ? q.endAt.toISOString() : null,
-    created_at: q.createdAt.toISOString(),
+    is_timed: q.is_timed === 1,
+    duration_minutes: q.duration_minutes,
+    start_at: q.start_at,
+    end_at: q.end_at,
+    created_at: q.created_at,
   };
 }
