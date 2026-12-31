@@ -16,11 +16,5 @@
       "migrations_dir": "migrations"
     }
   ],
-  "vars": {
-    "NEXT_PUBLIC_SUPABASE_URL": "https://anpsbkvmtjanpnfdiijq.supabase.co"
-    // NEXT_PUBLIC_SUPABASE_ANON_KEY must be set in Cloudflare (publishable key).
-    // It is also inlined at build time for the browser bundle, so set it as a
-    // build variable in Workers Builds as well.
-  },
   "observability": { "enabled": true }
 }

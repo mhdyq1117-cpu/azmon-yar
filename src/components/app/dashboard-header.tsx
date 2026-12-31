@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, Plus } from "lucide-react";
 import { Logo, Spinner } from "@/components/app/shared";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useState } from "react";
 
 /** هدر داشبورد معلم: لوگو، ایمیل، دکمه ساخت آزمون و خروج */
@@ -15,8 +14,7 @@ export function DashboardHeader({ email }: { email: string }) {
   async function logout() {
     setBusy(true);
     try {
-      const supabase = getSupabaseBrowserClient();
-      await supabase.auth.signOut();
+      await fetch("/api/auth/logout", { method: "POST" });
       router.replace("/auth");
       router.refresh();
     } finally {

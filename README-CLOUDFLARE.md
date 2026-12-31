@@ -10,21 +10,14 @@
 - Root directory: `/`
 - Production branch: `main`
 
-## متغیرهای محیطی لازم
+## احراز هویت معلم
 
-در بخش Build variables و همچنین Variables ورکر این دو مقدار را تنظیم کنید:
-
-- `NEXT_PUBLIC_SUPABASE_URL` = آدرس پروژه Supabase
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` = کلید publishable/anon پروژه Supabase
-  (از پنل Supabase بخش Settings → API؛ این کلید عمومی است)
-
-> توجه: متغیرهای `NEXT_PUBLIC_*` هنگام build داخل باندل مرورگر قرار می‌گیرند،
-> پس حتماً باید در Build variables هم باشند و بعد از تنظیم، یک build جدید بگیرید.
+ورود و ثبت‌نام معلم داخلی است (ایمیل + رمز عبور) و در همان دیتابیس D1 ذخیره می‌شود؛ هیچ متغیر محیطی یا سرویس بیرونی لازم نیست. جدول‌های `auth_users` و `sessions` هنگام اجرا به‌صورت خودکار ساخته می‌شوند (اسکیما: `migrations/0002_auth.sql`).
 
 ## دیتابیس D1
 
 - نام دیتابیس: `azmon-yar` (binding: `DB`)
-- اسکیما: `migrations/0001_init.sql`
+- اسکیما: `migrations/0001_init.sql` و `migrations/0002_auth.sql`
 - اعمال مایگریشن روی ریموت: `npm run db:migrate:remote`
 
 ## اجرای محلی

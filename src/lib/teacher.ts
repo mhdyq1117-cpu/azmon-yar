@@ -1,14 +1,15 @@
-import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { upsertTeacher, type TeacherRow } from "@/lib/db";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, teacherFromSessionToken } from "@/lib/auth";
+import type { TeacherRow } from "@/lib/db";
 
 export async function requireTeacher(): Promise<TeacherRow | null> {
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return null;
-  return upsertTeacher(user.id, user.email ?? "");
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  try {
+    return await teacherFromSessionToken(token);
+  } catch {
+    return null;
+  }
 }
 
 export const UNAUTHORIZED_MESSAGE =

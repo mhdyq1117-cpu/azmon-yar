@@ -4,8 +4,6 @@ import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, LogIn, UserPlus, ShieldCheck, Sparkles } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { authErrorToFa } from "@/lib/auth-errors";
 import { isValidEmail } from "@/lib/fa";
 import { Logo, Spinner } from "@/components/app/shared";
 import { useToast } from "@/hooks/use-toast";
@@ -22,7 +20,6 @@ function AuthPageInner() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string; password2?: string }>({});
-  const [confirmHint, setConfirmHint] = useState<string | null>(null);
 
   const nextPath = params.get("next") || "/dashboard";
 
@@ -45,40 +42,35 @@ function AuthPageInner() {
     e.preventDefault();
     if (!validate()) return;
     setBusy(true);
-    setConfirmHint(null);
-    const supabase = getSupabaseBrowserClient();
 
     try {
-      if (mode === "register") {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            emailRedirectTo:
-              typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
-          },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          setConfirmHint(
-            "ثبت‌نام شما انجام شد. یک لینک تأیید به ایمیل‌تان ارسال شد؛ پس از کلیک روی آن می‌توانید وارد شوید."
-          );
-          toast({ title: "ثبت‌نام انجام شد", description: "لطفاً ایمیل خود را برای تأیید بررسی کنید.", duration: 5000 });
-        } else {
-          toast({ title: "خوش آمدید!", description: "حساب شما با موفقیت ساخته شد.", duration: 3000 });
-          router.replace(nextPath);
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
-        toast({ title: "ورود موفق", description: "در حال انتقال به داشبورد شما...", duration: 2500 });
-        router.replace(nextPath);
+      const res = await fetch(mode === "register" ? "/api/auth/register" : "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        throw new Error(data?.message || "عملیات ناموفق بود؛ لطفاً دوباره تلاش کنید.");
       }
+      toast({
+        title: mode === "register" ? "خوش آمدید!" : "ورود موفق",
+        description:
+          mode === "register"
+            ? "حساب شما با موفقیت ساخته شد."
+            : "در حال انتقال به داشبورد شما...",
+        duration: 3000,
+      });
+      router.replace(nextPath);
+      router.refresh();
     } catch (err) {
       toast({
         variant: "destructive",
         title: "خطا",
-        description: authErrorToFa(err),
+        description:
+          err instanceof Error && err.message
+            ? err.message
+            : "اتصال به سرور برقرار نشد؛ لطفاً دوباره تلاش کنید.",
         duration: 6000,
       });
     } finally {
@@ -118,7 +110,6 @@ function AuthPageInner() {
                 onClick={() => {
                   setMode(key);
                   setFieldErrors({});
-                  setConfirmHint(null);
                 }}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all duration-300 ${
                   mode === key
@@ -213,11 +204,6 @@ function AuthPageInner() {
             </button>
           </form>
 
-          {confirmHint && (
-            <div className="anim-fade-up mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-700">
-              {confirmHint}
-            </div>
-          )}
         </div>
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">

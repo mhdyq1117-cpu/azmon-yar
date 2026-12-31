@@ -1,43 +1,17 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
- * Proxy (پیشرفته‌ی middleware در Next 16): تمدید نشست + محافظت از مسیرهای داشبورد معلم
+ * Proxy (پیشرفته‌ی middleware در Next 16): محافظت از مسیرهای داشبورد معلم
+ * بر اساس کوکی نشست داخلی (azmon_session). اعتبار واقعی نشست در سرور
+ * (requireTeacher) بررسی می‌شود؛ اینجا فقط وجود کوکی چک می‌شود.
  * دانش‌آموزان بدون احراز هویت به مسیر /quiz/* دسترسی عمومی دارند.
  */
-export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => {
-            request.cookies.set(name, value);
-          });
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, options);
-          });
-        },
-      },
-    }
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+export function proxy(request: NextRequest) {
+  const hasSession = Boolean(request.cookies.get("azmon_session")?.value);
   const { pathname } = request.nextUrl;
 
   // داشبورد فقط برای معلمِ واردشده
-  if (!user && pathname.startsWith("/dashboard")) {
+  if (!hasSession && pathname.startsWith("/dashboard")) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth";
     url.search = "";
@@ -46,16 +20,16 @@ export async function proxy(request: NextRequest) {
   }
 
   // معلمِ واردشده نیازی به صفحه ورود ندارد
-  if (user && pathname === "/auth") {
+  if (hasSession && pathname === "/auth") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
     return NextResponse.redirect(url);
   }
 
-  return response;
+  return NextResponse.next({ request });
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/auth", "/auth/callback"],
+  matcher: ["/dashboard/:path*", "/auth"],
 };
